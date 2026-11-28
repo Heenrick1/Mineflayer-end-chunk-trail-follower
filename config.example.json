@@ -1,0 +1,38 @@
+{
+  "account": {
+    "username": "YourBotName",
+    "auth": "offline",
+    "password": ""
+  },
+  "server": {
+    "host": "mc.6b6t.org",
+    "version": "1.21.11"
+  },
+  "login": {
+    "autoLogin": true
+  },
+  "flight": {
+    "takeoff": "jump",
+    "boost": "client",
+    "cruiseSpeed": 20,
+    "infiniteElytra": false,
+    "lowElytraCommand": ""
+  },
+  "trail": {
+    "scanHeadingDeg": null,
+    "prefer": "away",
+    "ignoreSpawnRadius": 1500
+  },
+  "detection": {
+    "liquidExploit": false,
+    "blockUpdateExploit": false
+  },
+  "bases": {
+    "minScore": 8,
+    "discordWebhook": ""
+  },
+  "web": {
+    "enabled": true,
+    "port": 3000
+  }
+}

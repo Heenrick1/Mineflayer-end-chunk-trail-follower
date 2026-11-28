@@ -1,0 +1,7 @@
+node_modules/
+config.json
+.env
+auth_cache/
+data/
+bot.log
+*.log

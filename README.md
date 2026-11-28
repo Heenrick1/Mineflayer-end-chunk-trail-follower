@@ -1,0 +1,357 @@
+# Mineflayer End Chunk Trail Follower
+
+A Minecraft bot for **6b6t** (Minecraft **1.21.11**) that flies around with an **elytra**, looks at every chunk the
+server sends it, works out which chunks are **new** (nobody was ever there) and which are **old** (a player was there
+before), and then **follows the trails of old chunks** that players leave behind. Trails usually lead to bases.
+
+It was built for **the End**, but it also works in the Overworld and the Nether.
+
+When it finds something interesting it tells you in the window, in a file, on a **live map in your web browser**, and
+(if you want) in a **Discord channel**.
+
+What it is made of:
+
+| Part | Where it comes from |
+| --- | --- |
+| New/old chunk detection | A port of the **NewerNewChunks** module from [Trouser Streak](https://github.com/etianl/Trouser-Streak) (Meteor addon by etianl) |
+| Elytra flight, connection handling, 6b6t lobby portal, infinite elytra | Copied from **Mineflayer-Elytra-Mapper** (MIT licence, see `LICENSE.elytra-mapper`) |
+| Auto `/register` and `/login` | A port of the auto login from [THM-Highway-Updater](https://github.com/Heenrick1/THM-Highway-Updater) |
+| Trail following, base hints, live map | New in this project |
+
+---
+
+## Contents
+
+1. [What you need](#1-what-you-need)
+2. [Install Node.js](#2-install-nodejs)
+3. [Download this bot and install it](#3-download-this-bot-and-install-it)
+4. [Make your config file](#4-make-your-config-file)
+5. [Get the bot account ready in game](#5-get-the-bot-account-ready-in-game)
+6. [Start the bot](#6-start-the-bot)
+7. [Watch it: the live map](#7-watch-it-the-live-map)
+8. [Commands you can type while it runs](#8-commands-you-can-type-while-it-runs)
+9. [Where the results are saved](#9-where-the-results-are-saved)
+10. [How it works](#10-how-it-works)
+11. [All the settings](#11-all-the-settings)
+12. [Problems and fixes](#12-problems-and-fixes)
+13. [Safety and rules](#13-safety-and-rules)
+
+---
+
+## 1. What you need
+
+- A computer (Windows, Mac or Linux) that can stay on while the bot runs.
+- **A Minecraft account for the bot.** Use one you can afford to lose. 6b6t lets you join with a cracked (offline) name,
+  so a premium account is not required.
+- **Elytras.** One on the bot's chest, and the more spares in its inventory the longer it can fly (it swaps them by itself).
+  An elytra lasts about 7 minutes of flight, longer with Unbreaking.
+- About 15 minutes for the first setup.
+
+## 2. Install Node.js
+
+Node.js is the program that runs the bot.
+
+1. Go to **https://nodejs.org**.
+2. Download the version marked **LTS** (the big green button). Any version 18 or newer works.
+3. Run the installer and click **Next** through every step (the default settings are fine).
+4. Check that it worked:
+   - **Windows:** press the **Windows key**, type `cmd`, press **Enter**. A black window opens (this is the "terminal").
+   - **Mac:** press **Cmd + Space**, type `terminal`, press **Enter**.
+   - In that window type the line below and press **Enter**:
+     ```
+     node -v
+     ```
+   - You should see something like `v22.11.0`. If it says "not recognized" or "command not found", restart the computer
+     and try again.
+
+## 3. Download this bot and install it
+
+**Option A, easiest (no git needed):**
+
+1. On this repository's GitHub page, click the green **Code** button, then **Download ZIP**.
+2. Find the ZIP in your Downloads folder, right click it, choose **Extract All...** (Windows) or double click it (Mac).
+3. Move the extracted folder somewhere easy, for example your Desktop. It is called
+   `Mineflayer-end-chunk-trail-follower-main`.
+
+**Option B, with git:**
+```
+git clone https://github.com/Heenrick1/Mineflayer-end-chunk-trail-follower.git
+```
+
+**Now open a terminal inside the bot's folder:**
+
+- **Windows:** open the folder in File Explorer, click the address bar at the top (where the folder path is), type `cmd`
+  and press **Enter**. A terminal opens already inside the folder.
+- **Mac:** open Terminal, type `cd ` (with a space after it), drag the folder into the Terminal window, press **Enter**.
+
+**Install the bot's parts** (only needed once). In that terminal type:
+```
+npm install
+```
+Wait until it finishes (it can take a minute). Warnings in yellow are normal. If you see red `ERR!` lines, see
+[Problems and fixes](#12-problems-and-fixes).
+
+## 4. Make your config file
+
+The config file tells the bot which account to use and how to behave.
+
+1. In the bot's folder, find **`config.example.json`**.
+2. Make a copy of it and name the copy **`config.json`** (exactly that name).
+   - Windows: right click → **Copy**, right click → **Paste**, then right click the copy → **Rename**.
+     If Windows hides file endings, the copy may show as `config.example - Copy`; rename it to `config` and check that its
+     type still says JSON file. (To see file endings: File Explorer → **View** → tick **File name extensions**.)
+   - Or in the terminal: `copy config.example.json config.json` (Windows) / `cp config.example.json config.json` (Mac/Linux).
+3. Open `config.json` with Notepad (Windows: right click → **Open with** → **Notepad**) or TextEdit (Mac).
+4. Change **`YourBotName`** to your bot account's Minecraft name. Keep the quotes around it.
+5. **Password:**
+   - If the bot account is **already registered** on 6b6t, put its password between the quotes after `"password":`.
+   - If it is a **brand new** account, leave it as `""`. The first time the bot runs it makes a strong password, uses it
+     to `/register`, and saves it into `config.json` for you. Keep that file safe, that password is now the account's.
+   - With a **premium (Microsoft) account**, set `"auth": "microsoft"`. The first time it runs, the window shows a link
+     and a code: open the link, type the code, and sign in. No password goes in the file.
+6. Save the file.
+
+Your `config.json` should now look roughly like this:
+
+```json
+{
+  "account": {
+    "username": "MyBotAccount",
+    "auth": "offline",
+    "password": ""
+  },
+  "server": { "host": "mc.6b6t.org", "version": "1.21.11" },
+  ...
+}
+```
+
+> **Keep `config.json` private.** It holds the bot's password. It is listed in `.gitignore`, so git will never upload it.
+> If you prefer, leave the password out of the file and set it as an environment variable called `MC_PASSWORD` instead.
+
+## 5. Get the bot account ready in game
+
+The bot starts flying from **wherever the account logged out**. So before the first run:
+
+1. Log in to the bot account with your normal Minecraft (version 1.21.11).
+2. Go to **the End** (or wherever you want to hunt).
+3. Put an **elytra on the chest slot**, and put **spare elytras** in the inventory.
+4. Stand on **open ground with nothing above you**, for example the top of an End island, away from the main island.
+   The bot jumps, opens its elytra and boosts upwards from there.
+5. Log out.
+
+Tips:
+- Bases are rarely near spawn, so the bot ignores old chunks within 1500 blocks of 0,0 (that area is old in every direction).
+- Start near the outer End islands. If you already know roughly where trails are, start the bot near them.
+
+## 6. Start the bot
+
+In the terminal inside the bot's folder:
+```
+npm start
+```
+
+What you will see, step by step:
+1. `🚀 Connecting as ...` - it joins 6b6t.
+2. `Confirmed proxy lobby ... Sprinting to portal...` - 6b6t first puts you in a lobby; the bot walks into the portal by itself.
+3. `🔑 answering the server's login request` then `🔑 logged in.` - the auto login.
+4. `✅ On main server.`
+5. `🪽 launching: jump take-off ...` then `🪽 gliding at Y..., boost on.` - it is flying.
+6. While flying: `🧭 trail spotted near ...`, `🧭 back on the trail ...`, `🏁 trail ENDED at ...`, `🏠 POSSIBLE BASE at ...`.
+
+To stop the bot: type `quit` and press **Enter**, or press **Ctrl + C**.
+
+Leave the window open while it runs. If the computer goes to sleep the bot disconnects, so turn sleep off while hunting.
+
+## 7. Watch it: the live map
+
+While the bot runs, open your web browser and go to **http://localhost:3000**
+
+- **Red** squares: new chunks (nobody was here).
+- **Green** squares: old chunks (the trail).
+- **Yellow**: old chunks not visited since an old version. **Orange**: generated in an old version.
+- The **white dot** is the bot, the line shows where it is heading, the **blue dot** is where it is aiming.
+- White boxes mark chunks with lots of player blocks (possible bases).
+- The top bar shows position, what it is doing, speed and elytra durability.
+
+## 8. Commands you can type while it runs
+
+Type these into the bot's window and press **Enter**:
+
+| Command | What it does |
+| --- | --- |
+| `status` | Prints everything: position, mode, elytra durability, chunks seen |
+| `pause` | Stops flying (it will glide down, so only use this over land!) |
+| `resume` | Carries on |
+| `heading 90` | Changes the direction it scans in when there is no trail. 0 = east (+X), 90 = south (+Z), 180 = west (-X), 270 = north (-Z) |
+| `say hello` | Sends a chat message as the bot |
+| `quit` | Disconnects and closes |
+
+## 9. Where the results are saved
+
+Everything goes into the **`data`** folder, one folder per server and dimension:
+
+```
+data/mc.6b6t.org/
+  bases.json              every possible base (coordinates, what was found)
+  events.jsonl            every trail found / gap / end / base, one per line, with the time
+  the_end/
+    NewChunkData.txt      chunk coordinates [x, z] of every new chunk
+    OldChunkData.txt      ... old chunks
+    BeingUpdatedChunkData.txt
+    OldGenerationChunkData.txt
+```
+
+The chunk files use the same names and `[x, z]` format as Trouser Streak's saved chunk data, and they are loaded again
+when the bot restarts, so it remembers what it already saw. Multiply a chunk coordinate by 16 to get block coordinates.
+
+The full log of each run is in **`bot.log`**.
+
+**Discord (optional):** make a webhook in your Discord server (Server Settings → Integrations → Webhooks → New Webhook →
+Copy Webhook URL) and paste it into `config.json` under `bases.discordWebhook`. Trail ends and possible bases are posted
+there. Keep that URL private too.
+
+## 10. How it works
+
+**New and old chunks (from Trouser Streak's NewerNewChunks).** Every chunk the server sends contains, for each 16×16×16
+section, a "palette": the list of block types used in it. When the server *generates* a chunk, it builds those lists
+in a fixed order while it places blocks. When it *loads a chunk from disk* (because someone was there before), the
+lists come out in a different order. In the End there is an even clearer sign: a freshly generated chunk still has a
+leftover `plains` biome at the start of its biome list, a loaded one does not. The bot reads the chunk data itself, in
+the exact order the server wrote it, and applies the same rules as the original module (including its detectors for
+chunks generated in old versions). The optional liquid and block-update tricks are there too (`detection` settings).
+
+**Following trails.** When a player flies somewhere, every chunk around them gets loaded and saved. So their path shows
+up as a band of old (green) chunks through new (red) ones. The bot:
+1. **Scans:** flies straight (away from spawn) until it sees a cluster of old chunks.
+2. **Approaches** it, picking the end of the cluster that points away from spawn (bases are far out).
+3. **Follows:** keeps aiming at the farthest old chunk ahead that is *connected* to the band under it, so it follows
+   curves and ignores random single old chunks. Chunks it has passed are remembered so it never turns back.
+4. **Gaps:** if the trail stops, it keeps going straight for 400 blocks, because trails often have holes.
+5. **End:** if the trail does not come back, it reports **"trail ENDED"** at that spot (often a base), turns 90° and
+   scans for the next trail.
+
+**Base hints.** Each chunk also lists its "block entities" (chests, shulker boxes, beds, signs, beacons...). A chunk
+with a lot of them is reported as a **possible base**. An area with old chunks in every direction is reported as a
+**possible base area**. Note that End cities have a couple of chests too, so check the reports yourself.
+
+**Flying (from Mineflayer-Elytra-Mapper).** The bot jumps, opens the elytra at the top of the jump, and uses the same
+firework-boost physics a real client uses (no rockets are used in the default `"client"` boost mode). It holds a safe
+cruise height (Y 280-330 in the End, well above anything anyone can build), steers by looking where it wants to go, dives
+to recover if it stalls, and puts on a fresh elytra from its inventory before the worn one breaks.
+
+## 11. All the settings
+
+Everything is optional except `account.username`. Settings you leave out use the defaults below.
+
+**account**
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `username` | | The bot's Minecraft name |
+| `auth` | `"offline"` | `"offline"` (cracked) or `"microsoft"` (premium) |
+| `password` | `""` | Password for `/register` and `/login`. Empty = make one on the first run and save it |
+
+**server**
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `host` | `"mc.6b6t.org"` | Server address |
+| `port` | `25565` | Server port |
+| `version` | `"1.21.11"` | Minecraft version |
+| `directConnect` | `false` | `true` for a normal server without 6b6t's lobby portal |
+| `viewDistance` | `"far"` | How many chunks to ask for (the server decides the real number) |
+
+**login** (the auto login from THM-Highway-Updater)
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `autoLogin` | `true` | Answer the server's /register and /login messages |
+| `registerCommand` | `"/register %s %s"` | `%s` is replaced by the password |
+| `loginCommand` | `"/login %s"` | |
+| `replyDelayMs` | `1500` | Wait this long before answering |
+| `maxTries` | `3` | Give up after this many tries |
+
+**flight**
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `takeoff` | `"jump"` | `"jump"` (from flat ground) or `"walkoff"` (walk off an edge with 30+ blocks of drop, like the mapper) |
+| `boost` | `"client"` | `"client"` (no rockets used) or `"rockets"` (really uses firework rockets from the inventory) |
+| `cruiseSpeed` | `20` | Blocks per second. Slower = follows tight curves better |
+| `cruise` | End `[280, 330]`, Overworld `[360, 450]`, Nether `[140, 200]` | Height band per dimension, e.g. `{ "the_end": [260, 300] }` |
+| `infiniteElytra` | `false` | The mapper's trick that stops the elytra wearing out. Servers can patch it; it turns itself off if it stops working |
+| `swapAtDurability` | `12` | Put on a fresh elytra when this little is left |
+| `lowElytraCommand` | `""` | Sent once when the LAST elytra is nearly broken, e.g. `"/home base"` |
+| `maxLaunchFailures` | `5` | Stop after this many failed take-offs in a row |
+
+**trail**
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `scanHeadingDeg` | `null` | Direction to scan in when there is no trail (0 = east, 90 = south, 180 = west, 270 = north). `null` = straight away from spawn |
+| `prefer` | `"away"` | Which way to follow a newly found trail: `"away"` from spawn, `"toward"` spawn, or `"forward"` (least turning) |
+| `ignoreSpawnRadius` | `1500` | Old chunks closer than this to 0,0 are ignored |
+| `trailTypes` | `["old", "beingUpdated", "oldGeneration"]` | Which chunk types count as trail |
+| `scanRadius` | `160` | How far around it looks (blocks) |
+| `gapBlocks` | `400` | How far it flies on after a trail stops |
+| `scanTurnDeg` | `90` | How much it turns after a trail ends |
+| `minTrailChunks` | `4` | Smallest cluster it will follow |
+| `coneDeg` / `maxBendDeg` | `75` / `135` | How far to the side it looks for the trail / the sharpest bend it follows |
+
+**detection** (Trouser Streak settings)
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `paletteExploit` | `true` | The main new chunk detection |
+| `beingUpdatedDetector` | `true` | Detect chunks not visited since <=1.17 |
+| `overworldOldChunksDetector` / `netherOldChunksDetector` / `endOldChunksDetector` | `true` | Detect chunks generated in old versions |
+| `liquidExploit` | `false` | Also use flowing water/lava |
+| `blockUpdateExploit` | `false` | Also use block updates (may be wrong) |
+
+**bases**
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `minScore` | `8` | How many player blocks a chunk needs to count as a possible base (shulker 3, beacon 5, bed 2, ender chest 2, chest 1, sign 1...) |
+| `discordWebhook` | `""` | Discord webhook URL (or set the `DISCORD_WEBHOOK` environment variable) |
+
+**web**
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | `true` | The live map |
+| `port` | `3000` | http://localhost:3000 |
+| `host` | `"127.0.0.1"` | Only your own computer can open it. `"0.0.0.0"` lets other devices on your network see it |
+
+**connection** (from the mapper): `reconnectBaseSec`, `reconnectMaxSec`, `rateLimitCooldownSec`, `captchaCooldownMin`.
+
+Other: `dataDir` (`"./data"`), `logFile` (`"./bot.log"`), `logLevel` (`"info"`, or `"debug"` for much more detail).
+
+## 12. Problems and fixes
+
+| What you see | What to do |
+| --- | --- |
+| `'node' is not recognized` / `command not found: node` | Node.js is not installed or the computer needs a restart (step 2) |
+| `npm ERR!` during `npm install` | Check your internet, then run `npm install` again. Make sure the terminal is inside the bot's folder (you should see `package.json` there) |
+| `No config file at ...config.json` | You skipped step 4, or the file is named `config.json.txt`. Turn on file name extensions and rename it |
+| `config.json is not valid JSON` | A comma or quote is missing. Paste the file into https://jsonlint.com to find the line |
+| `the server says the password is wrong` | Put the account's real password in `account.password` |
+| `Kicked (captcha)` / anti-bot message | Log in to the bot account once with your normal Minecraft and complete the check. The bot never tries to solve it |
+| `Kicked (rate-limit)` / "logging in too fast" | It waits and retries by itself |
+| `take-off failed ... landed before the elytra opened` | Move the bot to flat open ground with nothing overhead, or use `"takeoff": "walkoff"` from a high edge |
+| `no elytra to wear` | Put an elytra on the bot (or in its inventory) |
+| `last elytra is almost broken` | It is out of spares. Add more elytras next time, or set `lowElytraCommand` |
+| `live map could not start on port 3000` | Something else uses that port. Set `"web": { "port": 3001 }` |
+| It follows a trail the wrong way | Set `trail.prefer` to `"toward"` or `"forward"`, or use the `heading` command and restart it near the trail |
+| It never finds a trail | It may be in an untouched area. Use `heading` to send it somewhere else, or start it nearer to known activity |
+
+Run the self-tests (no server needed) with `npm test`.
+
+## 13. Safety and rules
+
+- **The End has no floor.** If the last elytra breaks over the void the bot dies and drops everything. Carry plenty of
+  spares, or set `lowElytraCommand`.
+- 6b6t allows 3 accounts per IP address; do not run more bots than that.
+- Follow the server's rules. The bot only reads what the server sends; it never breaks or places blocks and never
+  attacks anyone.
+- It never tries to get around anti-bot checks: if the server asks for a human check, a human has to do it.
+
+## Credits and licence
+
+- New chunk detection: logic ported from **NewerNewChunks** in [Trouser Streak](https://github.com/etianl/Trouser-Streak) by etianl.
+- Elytra flight, connection manager, infinite elytra and launch check: **Mineflayer-Elytra-Mapper**, MIT licence
+  (`LICENSE.elytra-mapper`).
+- Auto login: [THM-Highway-Updater](https://github.com/Heenrick1/THM-Highway-Updater) (public domain).
+- This project: MIT licence (`LICENSE`).
