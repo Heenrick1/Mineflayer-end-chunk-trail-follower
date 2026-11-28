@@ -14,8 +14,8 @@ What it is made of:
 | Part | Where it comes from |
 | --- | --- |
 | New/old chunk detection | A port of the **NewerNewChunks** module from [Trouser Streak](https://github.com/etianl/Trouser-Streak) (Meteor addon by etianl) |
-| Elytra flight, connection handling, 6b6t lobby portal, infinite elytra | Copied from **Mineflayer-Elytra-Mapper** (MIT licence, see `LICENSE.elytra-mapper`) |
-| Auto `/login` | A port of the auto login from [THM-Highway-Updater](https://github.com/Heenrick1/THM-Highway-Updater) |
+| Elytra flight, connection handling, infinite elytra | Copied from **Mineflayer-Elytra-Mapper** (MIT licence, see `LICENSE.elytra-mapper`) |
+| Auto `/login`, walking through 6b6t's two lobby portals | A port of the auto login from [THM-Highway-Updater](https://github.com/Heenrick1/THM-Highway-Updater) |
 | Trail following, base hints, live map | New in this project |
 
 ---
@@ -184,7 +184,8 @@ npm start
 
 What you will see, step by step:
 1. `🚀 Connecting as ...` - it joins 6b6t.
-2. `Confirmed proxy lobby ... Sprinting to portal...` - 6b6t first puts you in a lobby; the bot walks into the portal by itself.
+2. `In the spawn lobby ...`, `🌀 lobby portal 1/2 ...`, `🌀 through lobby portal 1/2`, then the same for portal 2 - 6b6t
+   puts you in two lobbies one after the other; the bot walks into each portal by itself.
 3. `🔑 answering the server's login request` then `🔑 logged in.` - the auto login.
 4. `✅ On main server.`
 5. `🪽 launching: jump take-off ...` then `🪽 gliding at Y..., boost on.` - it is flying.
@@ -288,7 +289,17 @@ Everything is optional except `account.username`. Settings you leave out use the
 | `host` | `"mc.6b6t.org"` | Server address |
 | `port` | `25565` | Server port |
 | `version` | `"1.21.11"` | Minecraft version |
-| `directConnect` | `false` | `true` for a normal server without 6b6t's lobby portal |
+| `directConnect` | `false` | `true` for a normal server without 6b6t's lobby portals |
+| `portals` | see below | How the bot walks through the spawn lobby portals |
+
+**server.portals** (from THM-Highway-Updater)
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `count` | `2` | How many lobby portals to walk through (6b6t has 2) |
+| `startDelaySec` / `betweenDelaySec` | `8` / `6` | Wait before the first portal / between portals |
+| `searchRadius` | `48` | How far it looks for a portal |
+| `timeoutSec` / `retries` | `30` / `2` | Give up on a portal that does nothing after this long, this many times |
+| `positions` | `[]` | Optional exact portal spots from F3, e.g. `[[12, 64, -30], [5, 70, 18]]`. Empty = nearest portal |
 | `viewDistance` | `"far"` | How many chunks to ask for (the server decides the real number) |
 
 **login** (the auto login from THM-Highway-Updater, without the auto register)
@@ -362,6 +373,7 @@ Other: `dataDir` (`"./data"`), `logFile` (`"./bot.log"`), `logLevel` (`"info"`, 
 | `the server wants this account to /register` | The account is not registered yet. Log in with your normal Minecraft and `/register` it (step 5) |
 | `account.password is empty` | Put the account's password in `config.json` |
 | `Kicked (captcha)` / anti-bot message | Log in to the bot account once with your normal Minecraft and complete the check. The bot never tries to solve it |
+| Stuck in a lobby (`no nether portal within 48 blocks`) | Stand in the lobby with your normal Minecraft, press F3, note the portal's x y z and put it in `server.portals.positions` |
 | `Kicked (rate-limit)` / "logging in too fast" | It waits and retries by itself |
 | `take-off failed ... landed before the elytra opened` | Move the bot to flat open ground with nothing overhead, or use `"takeoff": "walkoff"` from a high edge |
 | `no elytra to wear` | Put an elytra on the bot (or in its inventory) |
