@@ -20,6 +20,32 @@ What it is made of:
 
 ---
 
+## Quick start (3 steps)
+
+1. **Download:** on this page click the green **Code** button → **Download ZIP**. Open your Downloads folder, right
+   click the ZIP → **Extract All...** (on a Mac just double click it).
+2. **Get the bot ready in game:** log in to the bot account with your normal Minecraft, go to **the End**, wear an
+   **elytra**, put **spare elytras** in the inventory, stand on open ground, log out. (New account? Type
+   `/register yourpassword yourpassword` while you are in game.)
+3. **Double-click the start file** in the extracted folder:
+   - **Windows:** `start.bat`
+   - **Mac:** `start.command` (if the Mac says it can't be opened: right click it → **Open** → **Open**)
+   - **Linux:** run `./start.command` in a terminal
+
+The start file does everything for you: it installs Node.js if it is missing (on Windows; on a Mac it opens the
+download page if you don't have Homebrew), installs the bot's parts, asks for the bot's name and password the first
+time, and starts the bot. Next time just double-click it again.
+
+While it runs, open **http://localhost:3000** in your browser to watch the live map. To stop it, type `quit` and press
+**Enter** in the bot's window (or just close the window).
+
+Want to change the name or password later? Delete `config.json` and double-click the start file again, or open
+`config.json` in Notepad.
+
+The rest of this page explains every step in detail, in case something goes wrong or you want to do it by hand.
+
+---
+
 ## Contents
 
 1. [What you need](#1-what-you-need)
@@ -48,6 +74,8 @@ What it is made of:
 - About 15 minutes for the first setup.
 
 ## 2. Install Node.js
+
+> **Using the start file?** You can skip steps 2 to 4 and 6: `start.bat` / `start.command` do them for you.
 
 Node.js is the program that runs the bot.
 
@@ -94,6 +122,9 @@ Wait until it finishes (it can take a minute). Warnings in yellow are normal. If
 ## 4. Make your config file
 
 The config file tells the bot which account to use and how to behave.
+
+**Easiest:** in the terminal type `npm run setup` and answer the questions (name, password, optional Discord webhook).
+It writes `config.json` for you. Or do it by hand:
 
 1. In the bot's folder, find **`config.example.json`**.
 2. Make a copy of it and name the copy **`config.json`** (exactly that name).

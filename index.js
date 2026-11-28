@@ -14,6 +14,14 @@ let config;
 try {
   config = loadConfig(process.argv[2]);
 } catch (e) {
+  if (e.code === 'NO_CONFIG' && process.stdin.isTTY && !process.argv[2]) {
+    // first run: ask the setup questions, then start for real
+    require('./setup').runSetup().then(() => {
+      const r = require('child_process').spawnSync(process.execPath, [__filename], { stdio: 'inherit' });
+      process.exit(r.status || 0);
+    }).catch((err) => { console.error(err.message); process.exit(1); });
+    return;
+  }
   console.error(`\n❌ ${e.message}\n`);
   process.exit(1);
 }
