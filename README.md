@@ -15,7 +15,7 @@ What it is made of:
 | --- | --- |
 | New/old chunk detection | A port of the **NewerNewChunks** module from [Trouser Streak](https://github.com/etianl/Trouser-Streak) (Meteor addon by etianl) |
 | Elytra flight, connection handling, 6b6t lobby portal, infinite elytra | Copied from **Mineflayer-Elytra-Mapper** (MIT licence, see `LICENSE.elytra-mapper`) |
-| Auto `/register` and `/login` | A port of the auto login from [THM-Highway-Updater](https://github.com/Heenrick1/THM-Highway-Updater) |
+| Auto `/login` | A port of the auto login from [THM-Highway-Updater](https://github.com/Heenrick1/THM-Highway-Updater) |
 | Trail following, base hints, live map | New in this project |
 
 ---
@@ -103,10 +103,10 @@ The config file tells the bot which account to use and how to behave.
    - Or in the terminal: `copy config.example.json config.json` (Windows) / `cp config.example.json config.json` (Mac/Linux).
 3. Open `config.json` with Notepad (Windows: right click → **Open with** → **Notepad**) or TextEdit (Mac).
 4. Change **`YourBotName`** to your bot account's Minecraft name. Keep the quotes around it.
-5. **Password:**
-   - If the bot account is **already registered** on 6b6t, put its password between the quotes after `"password":`.
-   - If it is a **brand new** account, leave it as `""`. The first time the bot runs it makes a strong password, uses it
-     to `/register`, and saves it into `config.json` for you. Keep that file safe, that password is now the account's.
+5. **Password:** put the account's 6b6t password between the quotes after `"password":`. The bot types `/login <password>`
+   by itself whenever the server asks.
+   - The bot does **not** register accounts. If the account is brand new, register it yourself first (step 5 below
+     shows how), then put that password here. If the password is empty the bot will not start and tells you why.
    - With a **premium (Microsoft) account**, set `"auth": "microsoft"`. The first time it runs, the window shows a link
      and a code: open the link, type the code, and sign in. No password goes in the file.
 6. Save the file.
@@ -118,7 +118,7 @@ Your `config.json` should now look roughly like this:
   "account": {
     "username": "MyBotAccount",
     "auth": "offline",
-    "password": ""
+    "password": "the-password-you-registered-with"
   },
   "server": { "host": "mc.6b6t.org", "version": "1.21.11" },
   ...
@@ -132,7 +132,8 @@ Your `config.json` should now look roughly like this:
 
 The bot starts flying from **wherever the account logged out**. So before the first run:
 
-1. Log in to the bot account with your normal Minecraft (version 1.21.11).
+1. Log in to the bot account with your normal Minecraft (version 1.21.11). If the account is new, the server asks you to
+   register: type `/register <password> <password>` (the same password twice). Use that password in `config.json`.
 2. Go to **the End** (or wherever you want to hunt).
 3. Put an **elytra on the chest slot**, and put **spare elytras** in the inventory.
 4. Stand on **open ground with nothing above you**, for example the top of an End island, away from the main island.
@@ -248,7 +249,7 @@ Everything is optional except `account.username`. Settings you leave out use the
 | --- | --- | --- |
 | `username` | | The bot's Minecraft name |
 | `auth` | `"offline"` | `"offline"` (cracked) or `"microsoft"` (premium) |
-| `password` | `""` | Password for `/register` and `/login`. Empty = make one on the first run and save it |
+| `password` | `""` | The account's password, sent with `/login` (needed for offline accounts) |
 
 **server**
 | Setting | Default | Meaning |
@@ -259,12 +260,11 @@ Everything is optional except `account.username`. Settings you leave out use the
 | `directConnect` | `false` | `true` for a normal server without 6b6t's lobby portal |
 | `viewDistance` | `"far"` | How many chunks to ask for (the server decides the real number) |
 
-**login** (the auto login from THM-Highway-Updater)
+**login** (the auto login from THM-Highway-Updater, without the auto register)
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `autoLogin` | `true` | Answer the server's /register and /login messages |
-| `registerCommand` | `"/register %s %s"` | `%s` is replaced by the password |
-| `loginCommand` | `"/login %s"` | |
+| `autoLogin` | `true` | Answer the server's /login message (it never registers) |
+| `loginCommand` | `"/login %s"` | `%s` is replaced by the password |
 | `replyDelayMs` | `1500` | Wait this long before answering |
 | `maxTries` | `3` | Give up after this many tries |
 
@@ -328,6 +328,8 @@ Other: `dataDir` (`"./data"`), `logFile` (`"./bot.log"`), `logLevel` (`"info"`, 
 | `No config file at ...config.json` | You skipped step 4, or the file is named `config.json.txt`. Turn on file name extensions and rename it |
 | `config.json is not valid JSON` | A comma or quote is missing. Paste the file into https://jsonlint.com to find the line |
 | `the server says the password is wrong` | Put the account's real password in `account.password` |
+| `the server wants this account to /register` | The account is not registered yet. Log in with your normal Minecraft and `/register` it (step 5) |
+| `account.password is empty` | Put the account's password in `config.json` |
 | `Kicked (captcha)` / anti-bot message | Log in to the bot account once with your normal Minecraft and complete the check. The bot never tries to solve it |
 | `Kicked (rate-limit)` / "logging in too fast" | It waits and retries by itself |
 | `take-off failed ... landed before the elytra opened` | Move the bot to flat open ground with nothing overhead, or use `"takeoff": "walkoff"` from a high edge |

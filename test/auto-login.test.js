@@ -4,10 +4,10 @@ const assert = require('node:assert');
 const { EventEmitter } = require('events');
 const { decide, attachAutoLogin } = require('../lib/auto-login');
 
-const o = { password: 'pw123456', registerCommand: '/register %s %s', loginCommand: '/login %s' };
+const o = { password: 'pw123456', loginCommand: '/login %s' };
 
 test('answers the server, never players', () => {
-  assert.deepStrictEqual(decide('Please register with /register <password> <password>', o), { action: 'send', cmd: '/register pw123456 pw123456' });
+  assert.strictEqual(decide('Please register with /register <password> <password>', o).action, 'needsRegister');
   assert.deepStrictEqual(decide('Please login with /login <password>', o), { action: 'send', cmd: '/login pw123456' });
   assert.strictEqual(decide('<Griefer> type /login now', o).action, 'none');
   assert.strictEqual(decide('Griefer whispers: /login', o).action, 'none');

@@ -20,7 +20,6 @@ try {
 
 const logger = createLogger({ level: config.logLevel || 'info', file: config.logFile, secrets: [config.account.password, config.bases.discordWebhook] });
 const log = (m, level) => (level === 'debug' ? logger.debug(m) : logger.line(m));
-if (config.generatedPassword) log(`🔑 No password was set, so one was made and saved in config.json (account.password). Keep it: it is this account's /login password from now on.`);
 
 // Discord webhook (optional): posts trail ends and possible bases.
 const notify = (text) => {
@@ -53,7 +52,6 @@ const conn = createConnection({
       const al = attachAutoLogin(bot, {
         enabled: config.login.autoLogin && config.account.auth === 'offline',
         password: config.account.password,
-        registerCommand: config.login.registerCommand,
         loginCommand: config.login.loginCommand,
         replyDelayMs: config.login.replyDelayMs,
         maxTries: config.login.maxTries,
