@@ -15,7 +15,8 @@ What it is made of:
 | --- | --- |
 | New/old chunk detection | A port of the **NewerNewChunks** module from [Trouser Streak](https://github.com/etianl/Trouser-Streak) (Meteor addon by etianl) |
 | Elytra flight, connection handling, infinite elytra | Copied from **Mineflayer-Elytra-Mapper** (MIT licence, see `LICENSE.elytra-mapper`) |
-| Auto `/login`, walking through 6b6t's two lobby portals | A port of the auto login from [THM-Highway-Updater](https://github.com/Heenrick1/THM-Highway-Updater) |
+| Auto `/login` | Copied from **Mineflayer-Elytra-Mapper** |
+| Walking through 6b6t's two lobby portals | A port of the portal walker from [THM-Highway-Updater](https://github.com/Heenrick1/THM-Highway-Updater) |
 | Trail following, base hints, live map | New in this project |
 
 ---
@@ -135,7 +136,7 @@ It writes `config.json` for you. Or do it by hand:
 3. Open `config.json` with Notepad (Windows: right click → **Open with** → **Notepad**) or TextEdit (Mac).
 4. Change **`YourBotName`** to your bot account's Minecraft name. Keep the quotes around it.
 5. **Password:** put the account's 6b6t password between the quotes after `"password":`. The bot types `/login <password>`
-   by itself whenever the server asks.
+   by itself, once, right after it joins.
    - The bot does **not** register accounts. If the account is brand new, register it yourself first (step 5 below
      shows how), then put that password here. If the password is empty the bot will not start and tells you why.
    - With a **premium (Microsoft) account**, set `"auth": "microsoft"`. The first time it runs, the window shows a link
@@ -186,7 +187,7 @@ What you will see, step by step:
 1. `🚀 Connecting as ...` - it joins 6b6t.
 2. `In the spawn lobby ...`, `🌀 lobby portal 1/2 ...`, `🌀 through lobby portal 1/2`, then the same for portal 2 - 6b6t
    puts you in two lobbies one after the other; the bot walks into each portal by itself.
-3. `🔑 answering the server's login request` then `🔑 logged in.` - the auto login.
+3. `🔑 sent /login.` - the auto login.
 4. `✅ On main server.`
 5. `🪽 launching: jump take-off ...` then `🪽 gliding at Y..., boost on.` - it is flying.
 6. While flying: `🧭 trail spotted near ...`, `🧭 back on the trail ...`, `🏁 trail ENDED at ...`, `🏠 POSSIBLE BASE at ...`.
@@ -302,13 +303,12 @@ Everything is optional except `account.username`. Settings you leave out use the
 | `positions` | `[]` | Optional exact portal spots from F3, e.g. `[[12, 64, -30], [5, 70, 18]]`. Empty = nearest portal |
 | `viewDistance` | `"far"` | How many chunks to ask for (the server decides the real number) |
 
-**login** (the auto login from THM-Highway-Updater, without the auto register)
+**login** (the auto login from Mineflayer-Elytra-Mapper)
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `autoLogin` | `true` | Answer the server's /login message (it never registers) |
+| `autoLogin` | `true` | Type `/login <password>` once after joining (it never registers) |
 | `loginCommand` | `"/login %s"` | `%s` is replaced by the password |
-| `replyDelayMs` | `1500` | Wait this long before answering |
-| `maxTries` | `3` | Give up after this many tries |
+| `delayMs` | `1000` | Wait this long after joining before typing it |
 
 **flight**
 | Setting | Default | Meaning |
@@ -369,8 +369,7 @@ Other: `dataDir` (`"./data"`), `logFile` (`"./bot.log"`), `logLevel` (`"info"`, 
 | `npm ERR!` during `npm install` | Check your internet, then run `npm install` again. Make sure the terminal is inside the bot's folder (you should see `package.json` there) |
 | `No config file at ...config.json` | You skipped step 4, or the file is named `config.json.txt`. Turn on file name extensions and rename it |
 | `config.json is not valid JSON` | A comma or quote is missing. Paste the file into https://jsonlint.com to find the line |
-| `the server says the password is wrong` | Put the account's real password in `account.password` |
-| `the server wants this account to /register` | The account is not registered yet. Log in with your normal Minecraft and `/register` it (step 5) |
+| The server says the password is wrong, or asks you to /register | Put the account's real password in `account.password`. A new account must be registered first with your normal Minecraft (step 5) |
 | `account.password is empty` | Put the account's password in `config.json` |
 | `Kicked (captcha)` / anti-bot message | Log in to the bot account once with your normal Minecraft and complete the check. The bot never tries to solve it |
 | Stuck in a lobby (`no nether portal within 48 blocks`) | Stand in the lobby with your normal Minecraft, press F3, note the portal's x y z and put it in `server.portals.positions` |
@@ -398,5 +397,5 @@ Run the self-tests (no server needed) with `npm test`.
 - New chunk detection: logic ported from **NewerNewChunks** in [Trouser Streak](https://github.com/etianl/Trouser-Streak) by etianl.
 - Elytra flight, connection manager, infinite elytra and launch check: **Mineflayer-Elytra-Mapper**, MIT licence
   (`LICENSE.elytra-mapper`).
-- Auto login: [THM-Highway-Updater](https://github.com/Heenrick1/THM-Highway-Updater) (public domain).
+- Auto login: Mineflayer-Elytra-Mapper. Lobby portal walker: [THM-Highway-Updater](https://github.com/Heenrick1/THM-Highway-Updater) (public domain).
 - This project: MIT licence (`LICENSE`).

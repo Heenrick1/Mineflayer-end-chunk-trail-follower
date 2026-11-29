@@ -2,31 +2,25 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { EventEmitter } = require('events');
-const { decide, attachAutoLogin } = require('../lib/auto-login');
+const { attachAutoLogin } = require('../lib/auto-login');
 
-const o = { password: 'pw123456', loginCommand: '/login %s' };
-
-test('answers the server, never players', () => {
-  assert.strictEqual(decide('Please register with /register <password> <password>', o).action, 'needsRegister');
-  assert.deepStrictEqual(decide('Please login with /login <password>', o), { action: 'send', cmd: '/login pw123456' });
-  assert.strictEqual(decide('<Griefer> type /login now', o).action, 'none');
-  assert.strictEqual(decide('Griefer whispers: /login', o).action, 'none');
-  assert.strictEqual(decide('Successfully logged in!', o).action, 'authed');
-  assert.strictEqual(decide('Wrong password!', o).action, 'giveup');
-});
-
-test('sends the login once after the delay, then stops after success', async () => {
+test('sends /login once per connection, 1 s after the first spawn (mapper style)', async () => {
   const bot = new EventEmitter();
   const sent = [];
   bot.chat = (m) => sent.push(m);
-  const al = attachAutoLogin(bot, { enabled: true, ...o, replyDelayMs: 10, maxTries: 3 });
-  bot.emit('messagestr', 'Use /login <password>', 'system');
-  bot.emit('messagestr', 'Use /login <password>', 'system');
+  attachAutoLogin(bot, { enabled: true, password: 'pw123456', delayMs: 10 });
+  bot.emit('spawn');
+  bot.emit('spawn'); // a second spawn (respawn, server switch) does not send it again
   await new Promise((r) => setTimeout(r, 30));
   assert.deepStrictEqual(sent, ['/login pw123456']);
-  bot.emit('messagestr', 'Successfully logged in', 'system');
-  assert.ok(al.isAuthed());
-  bot.emit('messagestr', 'Use /login <password>', 'system');
+});
+
+test('never registers and ignores chat', async () => {
+  const bot = new EventEmitter();
+  const sent = [];
+  bot.chat = (m) => sent.push(m);
+  attachAutoLogin(bot, { enabled: true, password: 'pw123456', delayMs: 10 });
+  bot.emit('messagestr', 'Please /register <password> <password>', 'system');
   await new Promise((r) => setTimeout(r, 30));
-  assert.strictEqual(sent.length, 1);
+  assert.deepStrictEqual(sent, []);
 });

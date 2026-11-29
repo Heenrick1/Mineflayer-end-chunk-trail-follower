@@ -61,8 +61,7 @@ const conn = createConnection({
         enabled: config.login.autoLogin && config.account.auth === 'offline',
         password: config.account.password,
         loginCommand: config.login.loginCommand,
-        replyDelayMs: config.login.replyDelayMs,
-        maxTries: config.login.maxTries,
+        delayMs: config.login.delayMs,
         log,
       });
       follower.onBot(bot, al);
