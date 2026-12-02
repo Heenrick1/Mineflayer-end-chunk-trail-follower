@@ -204,7 +204,7 @@ While the bot runs, open your web browser and go to **http://localhost:3000**
 - **Green** squares: old chunks (the trail).
 - **Yellow**: old chunks not visited since an old version. **Orange**: generated in an old version.
 - The **white dot** is the bot, the line shows where it is heading, the **blue dot** is where it is aiming.
-- White boxes mark chunks with lots of player blocks (possible bases).
+- White boxes mark chunks where a possible base was found (see section 9b).
 - The top bar shows position, what it is doing, speed and elytra durability.
 
 ## 8. Commands you can type while it runs
@@ -226,7 +226,8 @@ Everything goes into the **`data`** folder, one folder per server and dimension:
 
 ```
 data/mc.6b6t.org/
-  bases.json              every possible base (coordinates, what was found)
+  base-chunks.json        every chunk where a base was found (see below)
+  findings.log            one readable line per base found
   events.jsonl            every trail found / gap / end / base, one per line, with the time
   the_end/
     NewChunkData.txt      chunk coordinates [x, z] of every new chunk
@@ -243,6 +244,56 @@ The full log of each run is in **`bot.log`**.
 **Discord (optional):** make a webhook in your Discord server (Server Settings → Integrations → Webhooks → New Webhook →
 Copy Webhook URL) and paste it into `config.json` under `bases.discordWebhook`. Trail ends and possible bases are posted
 there. Keep that URL private too.
+
+### 9b. The base finder (and where the base chunks are saved)
+
+As well as following trails, the bot checks **every chunk it loads** for signs that a player built there. This is a port
+of the block checks of the **BaseFinder** module in Trouser Streak. A chunk is flagged when it has any of these:
+
+| Finder | What it flags | Setting (in `baseFinder`) |
+| --- | --- | --- |
+| `portal` | Nether portal blocks (an open portal) | `portals`, `portalMin` (default 1 block) |
+| `bubble` | Bubble columns (water elevators); natural ones exist under oceans, so the default is 3 or more | `bubbleColumns`, `bubbleMin` (3) |
+| `sky` | Player blocks higher than the Overworld naturally goes (snow, stone, ice and similar are ignored) | `skyBuild`, `skyY` (260), `skyMin` (3 blocks) |
+| `bedrock` | Bedrock where the world cannot make it: Overworld above the floor, Nether between floor and roof | `bedrock`, `bedrockOffset` (4), `bedrockMin` (1) |
+| `spawner` | A mob spawner in a chunk with none of the blocks that go with natural ones (mossy cobblestone, cobweb, stone brick stairs, nether brick fence, chain...) | `spawners` |
+| `netherRoof` | Anything built on top of the Nether roof (Y 128 and up, mushrooms ignored) | `netherRoof`, `roofMin` (3) |
+| `list1` ... `list7` | Unusual blocks players use (lists copied from the original: coloured concrete, copper, shulker boxes, beacons, command blocks, crafting tables, beds, hoppers...). A chunk is flagged when it has at least `min` blocks from a list | `lists` |
+| storage | Lots of storage: chests, shulkers, beacons, beds... adding up to `bases.minScore` (8) | `bases.minScore` |
+
+The finder is **off-able and tunable** in `config.json`. For example:
+
+```json
+"baseFinder": {
+  "skyMin": 10,
+  "bubbleColumns": false,
+  "lists": {
+    "3": { "min": 6 },
+    "6": { "enabled": false },
+    "7": { "enabled": true, "min": 2, "blocks": ["glowstone", "sea_lantern"] }
+  }
+}
+```
+
+`"enabled": false` at the top of `baseFinder` turns the whole thing off. List 7 is your own list. Each list has `enabled`,
+`min` (how many blocks make a hit) and `blocks` (replace the default list). Block names are the normal Minecraft ones
+(`chiseled_bookshelf`, no `minecraft:` needed). Names that do not exist in 1.21.11 are ignored.
+
+**Where the base chunks are saved.** Every flagged chunk is written to **`base-chunks.json`** (next to the other data, in
+`data/<server>/`), with its dimension, chunk x/z, block coordinates, why it was flagged, the time it was first found,
+the last time it was seen and how often. A chunk is only ever listed once, **also across restarts**: the file is loaded
+again when the bot starts, and a base that is already in it is not announced again. Each new find also adds one line to
+**`findings.log`**. You can change both locations in `config.json`:
+
+```json
+"bases": { "savedChunksFile": "C:/Users/you/Desktop/bases.json", "findingsLog": "C:/Users/you/Desktop/findings.txt" }
+```
+
+(leave them `""` for the default). A base chunk number times 16 gives its block coordinates, and the `x`/`z`/`y` in the file
+are the first suspicious block, so you can fly straight there.
+
+What is **not** ported: the original also looks at *entities* (item frames, villagers, boats, name tags, animal clusters,
+gateways). The bot only reads chunk data, so those finders are left out.
 
 ## 10. How it works
 
@@ -364,6 +415,20 @@ Everything is optional except `account.username`. Settings you leave out use the
 | --- | --- | --- |
 | `minScore` | `8` | How many player blocks a chunk needs to count as a possible base (shulker 3, beacon 5, bed 2, ender chest 2, chest 1, sign 1...) |
 | `discordWebhook` | `""` | Discord webhook URL (or set the `DISCORD_WEBHOOK` environment variable) |
+| `savedChunksFile` | `""` | Where the found base chunks are saved (`""` = `data/<server>/base-chunks.json`) |
+| `findingsLog` | `""` | One text line per base found (`""` = `data/<server>/findings.log`) |
+
+**baseFinder** (see section 9b for what each finder does)
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | `true` | The whole finder |
+| `portals` / `portalMin` | `true` / `1` | Open nether portals |
+| `bubbleColumns` / `bubbleMin` | `true` / `3` | Bubble columns |
+| `skyBuild` / `skyY` / `skyMin` | `true` / `260` / `3` | Player blocks above this height (Overworld) |
+| `bedrock` / `bedrockOffset` / `bedrockMin` | `true` / `4` / `1` | Unnatural bedrock |
+| `spawners` | `true` | Spawners without a natural structure around them |
+| `netherRoof` / `roofMin` | `true` / `3` | Builds on the Nether roof |
+| `lists` | lists 1 to 6 on | Per list `enabled`, `min`, `blocks`; list 7 is yours |
 
 **web**
 | Setting | Default | Meaning |
@@ -415,4 +480,7 @@ Run the self-tests (no server needed) with `npm test`.
 - Elytra flight, connection manager, infinite elytra and launch check: **Mineflayer-Elytra-Mapper**, MIT licence
   (`LICENSE.elytra-mapper`).
 - Auto login: Mineflayer-Elytra-Mapper. Lobby portal walker: [THM-Highway-Updater](https://github.com/Heenrick1/THM-Highway-Updater) (public domain).
+- Base finder: block checks ported from **BaseFinder** in Trouser Streak (etianl). The Trouser Streak repository has **no
+  licence file**, only a README credits section, so this is credited here rather than relicensed: if etianl objects, the
+  module (`lib/basefinder.js`) can simply be removed.
 - This project: MIT licence (`LICENSE`).

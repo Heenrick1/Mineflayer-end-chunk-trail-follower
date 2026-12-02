@@ -42,6 +42,7 @@ const detector = createDetector({
   serverName: config.server.host,
   options: config.detection,
   bases: config.bases,
+  baseFinder: config.baseFinder,
   log,
   onBase: (info) => follower.onBase(info),
 });

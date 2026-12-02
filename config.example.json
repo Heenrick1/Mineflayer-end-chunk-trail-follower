@@ -29,7 +29,18 @@
   },
   "bases": {
     "minScore": 8,
-    "discordWebhook": ""
+    "discordWebhook": "",
+    "savedChunksFile": "",
+    "findingsLog": ""
+  },
+  "baseFinder": {
+    "enabled": true,
+    "portals": true,
+    "bubbleColumns": true,
+    "skyBuild": true,
+    "bedrock": true,
+    "spawners": true,
+    "netherRoof": true
   },
   "web": {
     "enabled": true,
