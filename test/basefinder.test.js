@@ -177,3 +177,50 @@ test('detector: a map_chunk with a nether portal is reported once, saved, and no
   assert.strictEqual(b.found.length, 0, 'known chunk is not announced again');
   assert.strictEqual(b.det.bases().length, 1);
 });
+
+test('detector saves the real chunk data of a flagged chunk, and it reads back identical', () => {
+  const { readSavedChunk, chunkFile } = require('../lib/chunk-save');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cd-'));
+  const handlers = {};
+  const bot = { registry, game: { dimension: 'minecraft:overworld', height: 384, minY: -64 }, once() {}, on() {}, _client: { on: (ev, fn) => { handlers[ev] = fn; } } };
+  const parts = [];
+  for (let i = 0; i < 24; i++) {
+    const biomes = { single: biomeOf('plains') };
+    if (i === 6) { const values = new Array(4096).fill(0); values[5] = 1; parts.push(writeSection({ blockCount: 1, blocks: { palette: [stateOf('air'), stateOf('nether_portal')], values }, biomes })); }
+    else parts.push(writeSection({ blockCount: 0, blocks: { single: stateOf('air') }, biomes }));
+  }
+  const chunkData = Buffer.concat(parts);
+  const make = (bases) => { const det = createDetector({ dataDir: dir, serverName: 'cd', options: {}, bases, baseFinder: {}, save: false, log: () => {}, onBase: () => {} }); det.attach(bot); return det; };
+  const det = make({ minScore: 8 });
+  handlers.map_chunk({ x: -5, z: 12, chunkData, blockEntities: [{ x: -78, y: 40, z: 200, type: 1 }] });
+  const file = chunkFile(det.chunkDataDir, 'overworld', -5, 12);
+  assert.ok(fs.existsSync(file));
+  assert.ok(fs.statSync(file).size < chunkData.length, 'gzip file is smaller than the raw data');
+  const { meta, sections } = readSavedChunk(file);
+  assert.deepStrictEqual([meta.dimension, meta.chunkX, meta.chunkZ, meta.minY], ['overworld', -5, 12, -64]);
+  assert.strictEqual(meta.reasons[0].finder, 'portal');
+  assert.deepStrictEqual(meta.blockEntities, [[-78, 40, 200, 1]]);
+  assert.strictEqual(sections.length, 24);
+  assert.strictEqual(N.block(sections[6].blocks.values[5]), 'nether_portal');
+  // chunks that are NOT flagged are not saved
+  handlers.map_chunk({ x: 1, z: 1, chunkData: Buffer.concat(Array.from({ length: 24 }, () => writeSection({ blockCount: 0, blocks: { single: stateOf('air') }, biomes: { single: biomeOf('plains') } }))), blockEntities: [] });
+  assert.deepStrictEqual(fs.readdirSync(det.chunkDataDir), ['overworld_-5_12.json.gz']);
+});
+
+test('bases.saveChunkData: false saves no chunk files', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cd2-'));
+  const handlers = {};
+  const bot = { registry, game: { dimension: 'minecraft:overworld', height: 384, minY: -64 }, once() {}, on() {}, _client: { on: (ev, fn) => { handlers[ev] = fn; } } };
+  const parts = [];
+  for (let i = 0; i < 24; i++) {
+    const biomes = { single: biomeOf('plains') };
+    if (i === 6) { const values = new Array(4096).fill(0); values[5] = 1; parts.push(writeSection({ blockCount: 1, blocks: { palette: [stateOf('air'), stateOf('nether_portal')], values }, biomes })); }
+    else parts.push(writeSection({ blockCount: 0, blocks: { single: stateOf('air') }, biomes }));
+  }
+  const det = createDetector({ dataDir: dir, serverName: 'cd', options: {}, bases: { minScore: 8, saveChunkData: false }, baseFinder: {}, save: false, log: () => {}, onBase: () => {} });
+  det.attach(bot);
+  handlers.map_chunk({ x: 3, z: 3, chunkData: Buffer.concat(parts), blockEntities: [] });
+  assert.strictEqual(det.chunkDataDir, null);
+  assert.strictEqual(det.bases().length, 1);
+  assert.ok(!fs.existsSync(path.join(det.dataRoot, 'base-chunk-data')));
+});

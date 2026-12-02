@@ -228,6 +228,7 @@ Everything goes into the **`data`** folder, one folder per server and dimension:
 data/mc.6b6t.org/
   base-chunks.json        every chunk where a base was found (see below)
   findings.log            one readable line per base found
+  base-chunk-data/        the actual data of each base chunk, one small file each (e.g. overworld_-5_12.json.gz)
   events.jsonl            every trail found / gap / end / base, one per line, with the time
   the_end/
     NewChunkData.txt      chunk coordinates [x, z] of every new chunk
@@ -289,7 +290,16 @@ again when the bot starts, and a base that is already in it is not announced aga
 "bases": { "savedChunksFile": "C:/Users/you/Desktop/bases.json", "findingsLog": "C:/Users/you/Desktop/findings.txt" }
 ```
 
-(leave them `""` for the default). A base chunk number times 16 gives its block coordinates, and the `x`/`z`/`y` in the file
+(leave them `""` for the default).
+
+**The chunk data itself.** For every flagged chunk the bot also saves the chunk's real block data, in `base-chunk-data/`
+(one `.json.gz` file per chunk, named `<dimension>_<chunkX>_<chunkZ>.json.gz`). Only flagged chunks are saved, never every
+loaded chunk, and the data is kept exactly as the server sent it and gzipped, so a file is typically a few KB to a few
+tens of KB. Inside (after un-gzipping) is JSON with the dimension, chunk x/z, lowest Y, why it was flagged, where the block
+entities (chests etc.) are, and the chunk data as base64. To read one back in code:
+`require('./lib/chunk-save').readSavedChunk('data/mc.6b6t.org/base-chunk-data/overworld_-5_12.json.gz')` gives
+`{ meta, sections }`. A file that already exists is not overwritten. Turn it off with `"saveChunkData": false` under `bases`,
+or move the folder with `"chunkDataDir"`. A base chunk number times 16 gives its block coordinates, and the `x`/`z`/`y` in the file
 are the first suspicious block, so you can fly straight there.
 
 What is **not** ported: the original also looks at *entities* (item frames, villagers, boats, name tags, animal clusters,
@@ -417,6 +427,8 @@ Everything is optional except `account.username`. Settings you leave out use the
 | `discordWebhook` | `""` | Discord webhook URL (or set the `DISCORD_WEBHOOK` environment variable) |
 | `savedChunksFile` | `""` | Where the found base chunks are saved (`""` = `data/<server>/base-chunks.json`) |
 | `findingsLog` | `""` | One text line per base found (`""` = `data/<server>/findings.log`) |
+| `saveChunkData` | `true` | Also save the real data of each flagged chunk |
+| `chunkDataDir` | `""` | Folder for those files (`""` = `data/<server>/base-chunk-data`) |
 
 **baseFinder** (see section 9b for what each finder does)
 | Setting | Default | Meaning |

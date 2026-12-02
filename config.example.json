@@ -31,7 +31,9 @@
     "minScore": 8,
     "discordWebhook": "",
     "savedChunksFile": "",
-    "findingsLog": ""
+    "findingsLog": "",
+    "saveChunkData": true,
+    "chunkDataDir": ""
   },
   "baseFinder": {
     "enabled": true,
