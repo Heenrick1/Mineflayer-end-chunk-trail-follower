@@ -147,3 +147,46 @@ test('fork bias picks the left or right branch', () => {
   assert.ok(run('left').z < 200 - 150, 'left = north (-Z)');
   assert.ok(run('right').z > 200 + 150, 'right = south (+Z)');
 });
+
+// ---- sharp turns ----
+// East leg along z = 200 up to a corner at x = 3600, then a second leg that leaves at `turnDeg` (clockwise = to the right).
+function cornerWorld(turnDeg, legLen = 700) {
+  const a = turnDeg * Math.PI / 180;
+  const ux = Math.cos(a), uz = Math.sin(a);
+  return shapeWorld((x, z) => {
+    if (x > 3000 && x <= 3600 && Math.abs(z - 200) <= 40) return true;
+    const t = (x - 3600) * ux + (z - 200) * uz;                 // distance along the second leg
+    const side = Math.abs(-(x - 3600) * uz + (z - 200) * ux);   // distance from its centre line
+    return t > 0 && t < legLen && side <= 40;
+  });
+}
+
+for (const [name, deg] of [['90', 90], ['-90', -90], ['135', 135], ['-135', -135]]) {
+  test(`follows a ${name} degree turn instead of calling the trail ended`, () => {
+    const m = cornerWorld(deg);
+    const brain = createTrailBrain({ ignoreSpawnRadius: 100 });
+    const r = fly(brain, m, { x: 3050, z: 200 }, 0, 75);
+    const events = r.log.flatMap((l) => l.events).map((e) => e.type);
+    assert.ok(!events.includes('trailEnd'), `ended too early: ${events.join(',')}`);
+    // it ends up well along the second leg, close to its centre line
+    const a = deg * Math.PI / 180;
+    const t = (r.pos.x - 3600) * Math.cos(a) + (r.pos.z - 200) * Math.sin(a);
+    const side = Math.abs(-(r.pos.x - 3600) * Math.sin(a) + (r.pos.z - 200) * Math.cos(a));
+    assert.ok(t > 350, `only ${Math.round(t)} blocks along the second leg`);
+    assert.ok(side < 120, `${Math.round(side)} blocks off the second leg`);
+  });
+}
+
+test('a crossing trail is still ignored while the trail ahead continues', () => {
+  const m = shapeWorld((x, z) => (x > 3000 && x < 4400 && Math.abs(z - 200) <= 40) || (Math.abs(x - 3500) <= 40 && z > 200 && z < 800));
+  const brain = createTrailBrain({ ignoreSpawnRadius: 100 });
+  const r = fly(brain, m, { x: 3050, z: 200 }, 0, 40);
+  assert.ok(r.pos.x > 3800 && Math.abs(r.pos.z - 200) < 90, `ended at ${Math.round(r.pos.x)}, ${Math.round(r.pos.z)}`);
+});
+
+test('a trail that just ends beside a few leftover chunks is still reported as ended', () => {
+  const m = shapeWorld((x, z) => (x > 3000 && x <= 3500 && Math.abs(z - 200) <= 40) || (Math.hypot(x - 3520, z - 330) < 20));
+  const brain = createTrailBrain({ ignoreSpawnRadius: 100, gapBlocks: 200 });
+  const r = fly(brain, m, { x: 3050, z: 200 }, 0, 70);
+  assert.ok(r.log.flatMap((l) => l.events).some((e) => e.type === 'trailEnd'));
+});
