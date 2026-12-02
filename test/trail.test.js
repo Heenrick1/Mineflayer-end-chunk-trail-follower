@@ -19,7 +19,7 @@ const visible = (m, pos, r = 160) => [...m].filter(([k]) => { const [x, z] = k.s
 function fly(brain, m, pos, heading, steps, speed = 20) {
   const log = [];
   for (let i = 0; i < steps; i++) {
-    const d = brain.step({ pos, heading, chunks: visible(m, pos) });
+    const d = brain.step({ pos, heading, chunks: visible(m, pos), now: i * 1000 });
     heading = d.heading;
     pos = { x: pos.x + Math.cos(heading) * speed, z: pos.z + Math.sin(heading) * speed };
     log.push({ ...d, pos, events: brain.drainEvents() });
@@ -64,4 +64,86 @@ test('cluster ends lie along the long axis', () => {
   const cs = []; for (let x = 0; x < 20; x++) cs.push({ x, z: 5 }, { x, z: 6 });
   const ends = clusterEnds(cs);
   assert.deepStrictEqual(ends.map((e) => e.x).sort((a, b) => a - b), [0, 19]);
+});
+
+// ---- the "better following" behaviour ----
+// A world made of any shape: isOn(blockX, blockZ) says whether a chunk centre is on a trail.
+function shapeWorld(isOn) {
+  const m = new Map();
+  for (let cx = 170; cx < 310; cx++) for (let cz = -40; cz <= 70; cz++) m.set(`${cx},${cz}`, isOn(cx * 16 + 8, cz * 16 + 8) ? 'old' : 'new');
+  return m;
+}
+
+test('does not lock on to a few scattered old chunks', () => {
+  const m = shapeWorld((x, z) => [[3200, 200], [3500, 300], [3300, 120], [3600, 260], [3100, 340]].some(([a, b]) => Math.hypot(x - a, z - b) < 10));
+  const brain = createTrailBrain({ scanHeadingDeg: 0, ignoreSpawnRadius: 100 });
+  const r = fly(brain, m, { x: 3000, z: 200 }, 0, 40);
+  assert.ok(r.log.every((l) => l.mode === 'scan'), 'stays in scan mode');
+  assert.strictEqual(r.log.flatMap((l) => l.events).filter((e) => e.type === 'trailFound').length, 0);
+});
+
+test('locks on to a dense band, but only after seeing it on several decisions in a row', () => {
+  const m = shapeWorld((x, z) => x > 3000 && Math.abs(z - 200) <= 40);
+  const brain = createTrailBrain({ scanHeadingDeg: 0, ignoreSpawnRadius: 100, lockConfirmSteps: 3 });
+  const r = fly(brain, m, { x: 3010, z: 200 }, 0, 6);
+  const idx = r.log.findIndex((l) => l.mode !== 'scan');
+  assert.ok(idx >= 2, `locked on at decision ${idx}, not before 3 confirmations`);
+});
+
+test('stays on its trail where another trail crosses it', () => {
+  const m = shapeWorld((x, z) => (x > 3000 && x < 4400 && Math.abs(z - 200) <= 40) || (Math.abs(x - 3500) <= 40 && z > -300 && z < 700));
+  const brain = createTrailBrain({ ignoreSpawnRadius: 100 });
+  const r = fly(brain, m, { x: 3050, z: 200 }, 0, 40);
+  const after = r.log.filter((l) => l.pos.x > 3560);
+  assert.ok(after.length > 5);
+  for (const l of after) assert.ok(Math.abs(l.pos.z - 200) < 90, `drifted onto the crossing trail: z=${l.pos.z}`);
+});
+
+test('steers smoothly along a curving trail (no big heading jumps, stays near the middle)', () => {
+  const centre = (x) => 200 + 300 * Math.sin((x - 3000) / 400);
+  const m = shapeWorld((x, z) => x >= 3000 && x <= 4800 && Math.abs(z - centre(x)) <= 56);
+  const brain = createTrailBrain({ ignoreSpawnRadius: 100 });
+  const r = fly(brain, m, { x: 3050, z: 200 }, 0, 70);
+  const f = r.log.filter((l) => l.mode === 'follow');
+  assert.ok(f.length > 40);
+  let worst = 0, maxOff = 0, prev = null;
+  for (const l of f) {
+    if (prev !== null) { let d = Math.abs(l.heading - prev); if (d > Math.PI) d = 2 * Math.PI - d; worst = Math.max(worst, d); }
+    prev = l.heading;
+    maxOff = Math.max(maxOff, Math.abs(l.pos.z - centre(l.pos.x)));
+  }
+  assert.ok(worst < 0.35, `largest heading change ${worst.toFixed(2)} rad`);
+  assert.ok(maxOff < 130, `strayed ${Math.round(maxOff)} blocks from the trail middle`);
+});
+
+test('circles to look for the trail when it stops, then reports the end', () => {
+  const m = shapeWorld((x, z) => x > 3000 && x < 3500 && Math.abs(z - 200) <= 40);
+  const brain = createTrailBrain({ ignoreSpawnRadius: 100, refindAfterSec: 3, circleSec: 8, gapBlocks: 200 });
+  const r = fly(brain, m, { x: 3050, z: 200 }, 0, 90);
+  const reasons = r.log.map((l) => l.reason);
+  assert.ok(reasons.some((x) => x.includes('circling')), 'circles');
+  const iCircle = reasons.findIndex((x) => x.includes('circling'));
+  const iEnd = r.log.findIndex((l) => l.events.some((e) => e.type === 'trailEnd'));
+  assert.ok(iEnd > iCircle, 'only reports the end after circling');
+  // circling turns steadily one way
+  const circ = r.log.filter((l) => l.reason.includes('circling')).map((l) => l.heading);
+  assert.ok(Math.abs(circ[circ.length - 1] - circ[0]) > 1, 'heading actually turns while circling');
+});
+
+test('circling is off when circleSec is 0', () => {
+  const m = shapeWorld((x, z) => x > 3000 && x < 3500 && Math.abs(z - 200) <= 40);
+  const brain = createTrailBrain({ ignoreSpawnRadius: 100, circleSec: 0, gapBlocks: 200 });
+  const r = fly(brain, m, { x: 3050, z: 200 }, 0, 60);
+  assert.ok(!r.log.some((l) => l.reason.includes('circling')));
+});
+
+test('fork bias picks the left or right branch', () => {
+  const m = shapeWorld((x, z) => {
+    if (x <= 3300) return x > 3000 && Math.abs(z - 200) <= 56;
+    if (x > 4300) return false;
+    return Math.abs(z - 200 + (x - 3300) * 0.577) <= 56 || Math.abs(z - 200 - (x - 3300) * 0.577) <= 56;
+  });
+  const run = (forkBias) => fly(createTrailBrain({ ignoreSpawnRadius: 100, forkBias }), m, { x: 3050, z: 200 }, 0, 45).pos;
+  assert.ok(run('left').z < 200 - 150, 'left = north (-Z)');
+  assert.ok(run('right').z > 200 + 150, 'right = south (+Z)');
 });

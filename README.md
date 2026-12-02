@@ -256,11 +256,16 @@ chunks generated in old versions). The optional liquid and block-update tricks a
 
 **Following trails.** When a player flies somewhere, every chunk around them gets loaded and saved. So their path shows
 up as a band of old (green) chunks through new (red) ones. The bot:
-1. **Scans:** flies straight (away from spawn) until it sees a cluster of old chunks.
+1. **Scans:** flies straight (away from spawn) until it sees a **dense** cluster of old chunks (10 or more) on two
+   decisions in a row. A few scattered old chunks are ignored.
 2. **Approaches** it, picking the end of the cluster that points away from spawn (bases are far out).
 3. **Follows:** keeps aiming at the farthest old chunk ahead that is *connected* to the band under it, so it follows
-   curves and ignores random single old chunks. Chunks it has passed are remembered so it never turns back.
-4. **Gaps:** if the trail stops, it keeps going straight for 400 blocks, because trails often have holes.
+   curves and ignores random single old chunks. The heading is smoothed: it is blended with the direction the last
+   ~20 aim points moved in, so it flies a steady line instead of lurching. Chunks more than 90° off its heading are
+   ignored, so it does not jump onto a trail that crosses the one it is on. Chunks it has passed are remembered so it
+   never turns back. At a fork it takes the longer branch, or the left/right one if you set `forkBias`.
+4. **Gaps:** if the trail seems to stop, it flies straight for 5 seconds (trails often have holes), then **circles for
+   12 seconds** to look around and find it again, then flies on straight for up to 400 blocks.
 5. **End:** if the trail does not come back, it reports **"trail ENDED"** at that spot (often a base), turns 90° and
    scans for the next trail.
 
@@ -330,10 +335,15 @@ Everything is optional except `account.username`. Settings you leave out use the
 | `ignoreSpawnRadius` | `15000` | Old chunks closer than this to 0,0 are ignored |
 | `trailTypes` | `["old", "beingUpdated", "oldGeneration"]` | Which chunk types count as trail |
 | `scanRadius` | `160` | How far around it looks (blocks) |
-| `gapBlocks` | `400` | How far it flies on after a trail stops |
+| `gapBlocks` | `400` | How far it flies on (after circling) before it calls the trail ended |
 | `scanTurnDeg` | `90` | How much it turns after a trail ends |
-| `minTrailChunks` | `4` | Smallest cluster it will follow |
-| `coneDeg` / `maxBendDeg` | `75` / `135` | How far to the side it looks for the trail / the sharpest bend it follows |
+| `lockMinChunks` | `10` | A cluster needs this many old chunks before it locks on (lower = follows thinner or shorter trails, higher = ignores more noise). `minTrailChunks` is the old name and still works |
+| `lockConfirmSteps` | `2` | The cluster must be seen on this many decisions (about 1 second each) in a row |
+| `coneDeg` / `maxBendDeg` | `60` / `90` | Trail chunks within `coneDeg` of the heading are preferred; up to `maxBendDeg` it still follows a bend; chunks further off are ignored (so it doesn't hop onto a crossing trail) |
+| `smoothPoints` / `smoothWeight` | `20` / `0.5` | Heading smoothing: how many recent aim points to average, and how much of that direction to use (`0` = aim straight at the chunk) |
+| `refindAfterSec` | `5` | After the trail stops, fly straight this long, then start circling |
+| `circleSec` / `circleDegPerStep` | `12` / `30` | How long it circles to find the trail again (`0` = never circle) and how sharply |
+| `forkBias` / `forkBiasWeight` | `"none"` / `0.35` | At a fork take the `"left"` or `"right"` branch (as seen on the map from above, north up). `"none"` = the longer branch |
 
 **detection** (Trouser Streak settings)
 | Setting | Default | Meaning |
@@ -378,6 +388,8 @@ Other: `dataDir` (`"./data"`), `logFile` (`"./bot.log"`), `logLevel` (`"info"`, 
 | `no elytra to wear` | Put an elytra on the bot (or in its inventory) |
 | `last elytra is almost broken` | It is out of spares. Add more elytras next time, or set `lowElytraCommand` |
 | `live map could not start on port 3000` | Something else uses that port. Set `"web": { "port": 3001 }` |
+| It locks on to junk / follows tiny trails | Raise `trail.lockMinChunks` (for example 16). If it ignores real trails, lower it (for example 6) |
+| It loses a trail on sharp corners | Raise `trail.maxBendDeg` (up to 120) or `trail.circleSec`. If it jumps onto crossing trails, lower `trail.maxBendDeg` |
 | It follows a trail the wrong way | Set `trail.prefer` to `"toward"` or `"forward"`, or use the `heading` command and restart it near the trail |
 | It never finds a trail | It may be in an untouched area. Use `heading` to send it somewhere else, or start it nearer to known activity |
 
