@@ -21,7 +21,7 @@
   "trail": {
     "scanHeadingDeg": null,
     "prefer": "away",
-    "ignoreSpawnRadius": 1500
+    "ignoreSpawnRadius": 15000
   },
   "detection": {
     "liquidExploit": false,

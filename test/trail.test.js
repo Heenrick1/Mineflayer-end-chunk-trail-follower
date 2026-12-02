@@ -55,7 +55,7 @@ test('reports the end of a trail and goes back to scanning', () => {
 test('ignores the old chunks around spawn', () => {
   const m = new Map();
   for (let x = -20; x <= 20; x++) for (let z = -20; z <= 20; z++) m.set(`${x},${z}`, 'old');
-  const brain = createTrailBrain({ ignoreSpawnRadius: 1500 });
+  const brain = createTrailBrain({ ignoreSpawnRadius: 15000 });
   const d = brain.step({ pos: { x: 0, z: 0 }, heading: 0, chunks: m });
   assert.strictEqual(d.mode, 'scan');
 });

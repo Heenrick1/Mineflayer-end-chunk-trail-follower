@@ -173,7 +173,7 @@ The bot starts flying from **wherever the account logged out**. So before the fi
 5. Log out.
 
 Tips:
-- Bases are rarely near spawn, so the bot ignores old chunks within 1500 blocks of 0,0 (that area is old in every direction).
+- Bases are rarely near spawn, so the bot ignores old chunks within 15000 blocks of 0,0 (that area is old in every direction). So it first flies out past 15000 blocks before it starts looking for trails. Change `trail.ignoreSpawnRadius` to use a different distance.
 - Start near the outer End islands. If you already know roughly where trails are, start the bot near them.
 
 ## 6. Start the bot
@@ -327,7 +327,7 @@ Everything is optional except `account.username`. Settings you leave out use the
 | --- | --- | --- |
 | `scanHeadingDeg` | `null` | Direction to scan in when there is no trail (0 = east, 90 = south, 180 = west, 270 = north). `null` = straight away from spawn |
 | `prefer` | `"away"` | Which way to follow a newly found trail: `"away"` from spawn, `"toward"` spawn, or `"forward"` (least turning) |
-| `ignoreSpawnRadius` | `1500` | Old chunks closer than this to 0,0 are ignored |
+| `ignoreSpawnRadius` | `15000` | Old chunks closer than this to 0,0 are ignored |
 | `trailTypes` | `["old", "beingUpdated", "oldGeneration"]` | Which chunk types count as trail |
 | `scanRadius` | `160` | How far around it looks (blocks) |
 | `gapBlocks` | `400` | How far it flies on after a trail stops |
