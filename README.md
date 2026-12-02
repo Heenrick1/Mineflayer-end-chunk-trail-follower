@@ -228,6 +228,7 @@ Everything goes into the **`data`** folder, one folder per server and dimension:
 data/mc.6b6t.org/
   base-chunks.json        every chunk where a base was found (see below)
   findings.log            one readable line per base found
+  resume-state.json       where the bot was and which trail it followed (see 9c)
   base-chunk-data/        the actual data of each base chunk, one small file each (e.g. overworld_-5_12.json.gz)
   events.jsonl            every trail found / gap / end / base, one per line, with the time
   the_end/
@@ -304,6 +305,27 @@ are the first suspicious block, so you can fly straight there.
 
 What is **not** ported: the original also looks at *entities* (item frames, villagers, boats, name tags, animal clusters,
 gateways). The bot only reads chunk data, so those finders are left out.
+
+### 9c. Picking the trail up again after a kick or restart
+
+While it flies, the bot saves a small file, **`resume-state.json`** (in `data/<server>/`, every 5 seconds): where it is, which
+way it is heading, which dimension, and what it knows about the trail it is following (recent aim points, the path it
+already flew). If the connection drops, you get kicked, you end up back in the lobby or on a backup server, or you stop and
+start the bot again, then **after it is back on the main server** (after the lobby portals and the login) it reads that file:
+
+- If the file is **fresh** (younger than `resume.maxAgeMinutes`, default **30 minutes**) and from **the same dimension**,
+  the bot flies back toward the spot where it left the trail, aiming a little along its old heading. Once it is within
+  `resume.arriveRadius` blocks (default 150) of that spot it hands over to the trail logic with the old state, so it carries
+  on in the same direction and does not turn back onto ground it already covered. The status shows mode `returning` while it
+  flies back, and the log says `↩️ resuming` and `↩️ back on the old trail`.
+- If the file is **too old** or from **another dimension** it is ignored and the bot starts fresh (the log says why).
+- While it is flying back, the file is not overwritten, so a second kick on the way still resumes the same trail.
+
+```json
+"resume": { "enabled": true, "maxAgeMinutes": 30, "arriveRadius": 150, "saveEverySec": 5, "file": "" }
+```
+
+Set `"enabled": false` to always start fresh. Delete `resume-state.json` if you want to forget the old trail.
 
 ## 10. How it works
 
@@ -441,6 +463,15 @@ Everything is optional except `account.username`. Settings you leave out use the
 | `spawners` | `true` | Spawners without a natural structure around them |
 | `netherRoof` / `roofMin` | `true` / `3` | Builds on the Nether roof |
 | `lists` | lists 1 to 6 on | Per list `enabled`, `min`, `blocks`; list 7 is yours |
+
+**resume** (see section 9c)
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | `true` | Resume the trail after a kick, restart or lobby trip |
+| `maxAgeMinutes` | `30` | A saved state older than this is ignored |
+| `arriveRadius` | `150` | Distance to the saved spot at which it hands over to the trail logic |
+| `saveEverySec` | `5` | How often the state file is saved while flying |
+| `file` | `""` | Other location for the file (`""` = `data/<server>/resume-state.json`) |
 
 **web**
 | Setting | Default | Meaning |

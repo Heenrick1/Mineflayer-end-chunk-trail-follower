@@ -44,6 +44,10 @@
     "spawners": true,
     "netherRoof": true
   },
+  "resume": {
+    "enabled": true,
+    "maxAgeMinutes": 30
+  },
   "web": {
     "enabled": true,
     "port": 3000
